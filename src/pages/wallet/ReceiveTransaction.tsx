@@ -13,6 +13,9 @@ import {
   Download,
   Share2,
   AlertCircle,
+  CheckCircle,
+  RefreshCw,
+  Network,
 } from "lucide-react";
 
 const ReceiveTransaction: React.FC = () => {
@@ -21,6 +24,7 @@ const ReceiveTransaction: React.FC = () => {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>("");
   const [balance, setBalance] = useState<string>("0");
   const [isGeneratingQR, setIsGeneratingQR] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const { isAuthenticated } = useAuth();
@@ -30,33 +34,38 @@ const ReceiveTransaction: React.FC = () => {
   const networks = [
     {
       value: "sepolia",
-      label: "Sepolia Testnet",
-      color: "bg-green-500",
+      label: "Sepolia",
+      color: "from-green-500 to-emerald-500",
       symbol: "ETH",
     },
     {
       value: "ethereum",
       label: "Ethereum",
-      color: "bg-blue-500",
+      color: "from-blue-500 to-cyan-500",
       symbol: "ETH",
     },
     {
       value: "polygon",
       label: "Polygon",
-      color: "bg-purple-500",
+      color: "from-purple-500 to-pink-500",
       symbol: "MATIC",
     },
-    { value: "bsc", label: "BSC", color: "bg-yellow-500", symbol: "BNB" },
+    {
+      value: "bsc",
+      label: "BSC",
+      color: "from-yellow-500 to-orange-500",
+      symbol: "BNB",
+    },
     {
       value: "arbitrum",
       label: "Arbitrum",
-      color: "bg-cyan-500",
+      color: "from-cyan-500 to-blue-500",
       symbol: "ETH",
     },
     {
       value: "optimism",
       label: "Optimism",
-      color: "bg-red-500",
+      color: "from-red-500 to-orange-500",
       symbol: "ETH",
     },
   ];
@@ -97,7 +106,6 @@ const ReceiveTransaction: React.FC = () => {
 
       setQrCodeDataUrl(dataUrl);
 
-      // Also generate canvas QR code for download
       if (canvasRef.current) {
         await QRCode.toCanvas(canvasRef.current, qrString, {
           width: 300,
@@ -138,9 +146,11 @@ const ReceiveTransaction: React.FC = () => {
     generateQRCode,
   ]);
 
-  const copyToClipboard = (text: string, label: string) => {
+  const copyToClipboard = (text: string, field: string) => {
     navigator.clipboard.writeText(text);
-    toast.success(`${label} copied to clipboard`);
+    setCopiedField(field);
+    toast.success("Copied to clipboard");
+    setTimeout(() => setCopiedField(null), 2000);
   };
 
   const downloadQRCode = () => {
@@ -168,7 +178,7 @@ const ReceiveTransaction: React.FC = () => {
         console.error("Error sharing:", error);
       }
     } else {
-      copyToClipboard(address, "Address");
+      copyToClipboard(address, "address");
     }
   };
 
@@ -187,17 +197,20 @@ const ReceiveTransaction: React.FC = () => {
 
   if (!wallet) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-base-200">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-base-content mb-4">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-purple-50">
+        <div className="text-center bg-white/80 backdrop-blur-xl rounded-3xl shadow-2xl p-12 border border-white/20">
+          <div className="w-16 h-16 bg-gradient-to-br from-red-500 to-orange-500 rounded-2xl flex items-center justify-center mx-auto mb-6">
+            <AlertCircle className="w-8 h-8 text-white" />
+          </div>
+          <h2 className="text-2xl font-bold text-gray-900 mb-4">
             Wallet Not Found
           </h2>
-          <p className="text-base-content/70 mb-6">
+          <p className="text-gray-600 mb-8">
             The requested wallet could not be found.
           </p>
           <button
             onClick={() => navigate("/dashboard")}
-            className="btn btn-primary"
+            className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
           >
             Back to Dashboard
           </button>
@@ -209,61 +222,40 @@ const ReceiveTransaction: React.FC = () => {
   const currentNetwork = networks.find((n) => n.value === selectedNetwork);
 
   return (
-    <div className="min-h-screen bg-base-200 py-8">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 py-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-8">
           <button
             onClick={() => navigate(`/wallet/${address}`)}
-            className="btn btn-outline btn-sm mb-4"
+            className="inline-flex items-center space-x-2 px-4 py-2 text-gray-700 hover:text-blue-600 font-medium rounded-xl hover:bg-white/50 transition-all duration-200 mb-4 hover:cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Wallet
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Wallet</span>
           </button>
-          <h1 className="text-3xl font-bold text-base-content flex items-center">
-            <QrCode className="w-8 h-8 mr-3 text-primary" />
-            Receive Balance
+          <h1 className="text-4xl font-bold mb-2 flex items-center space-x-3">
+            <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center">
+              <QrCode className="w-6 h-6 text-white" />
+            </div>
+            <span>Receive Crypto</span>
           </h1>
-          <p className="text-base-content/70 mt-2">
+          <p className="text-gray-600">
             Share your wallet address to receive {currentNetwork?.symbol}
           </p>
         </div>
 
-        {/* Balance Card */}
-        <div className="card bg-gradient-to-r from-indigo-700 to-purple-500 text-secondary-content shadow-xl mb-6">
-          <div className="card-body">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <Wallet className="w-6 h-6 mr-2" />
-                <div>
-                  <h3 className="text-lg font-semibold">Current Balance</h3>
-                  <p className="text-sm opacity-90">
-                    {currentNetwork?.label} Network
-                  </p>
-                </div>
-              </div>
-              <div className="text-right">
-                <p className="text-2xl font-bold">
-                  {formatBalance(balance)} {currentNetwork?.symbol}
-                </p>
-                <button
-                  onClick={loadBalance}
-                  className="btn btn-sm btn-outline btn-secondary-content"
-                >
-                  Refresh
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* Two Column Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column - QR Code & Address (2/3 width) */}
 
-        {/* Network Selection */}
-        <div className="card bg-base-100 shadow-xl mb-6">
-          <div className="card-body">
-            <h2 className="card-title text-lg mb-4">Select Network</h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="lg:col-span-2 space-y-6">
+            <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center space-x-2">
+              <Network className="w-5 h-5 text-indigo-600" />
+              <span>Select Network</span>
+            </h3>
+            <div className="grid grid-cols-6 gap-3">
               {networks.map((network) => (
-                <label key={network.value} className="cursor-pointer">
+                <label key={network.value} className="cursor-pointer group">
                   <input
                     type="radio"
                     name="network"
@@ -273,162 +265,209 @@ const ReceiveTransaction: React.FC = () => {
                     className="sr-only"
                   />
                   <div
-                    className={`p-4 rounded-lg border-2 transition-all ${
+                    className={`w-full h-20 flex flex-col justify-center items-center text-center rounded-xl border-2 transition-all duration-200 ${
                       selectedNetwork === network.value
-                        ? "border-primary bg-primary/10"
-                        : "border-base-300 hover:border-primary/50"
+                        ? `border-transparent bg-gradient-to-r ${network.color} text-white shadow-lg`
+                        : "border-gray-200 bg-white hover:border-gray-300 group-hover:bg-gray-50"
                     }`}
                   >
-                    <div
-                      className={`w-4 h-4 rounded-full ${network.color} mx-auto mb-2`}
-                    ></div>
-                    <p className="text-sm font-medium text-center">
-                      {network.label}
-                    </p>
-                    <p className="text-xs text-center text-base-content/70">
-                      {network.symbol}
-                    </p>
+                    <p className="text-sm font-semibold">{network.label}</p>
+                    <p className="text-xs opacity-75">{network.symbol}</p>
                   </div>
                 </label>
               ))}
             </div>
+
+            {/* QR Code Section */}
+            <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/20 p-8">
+              <h2 className="text-2xl font-bold text-gray-900 mb-8 flex items-center space-x-3">
+                <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center">
+                  <QrCode className="w-5 h-5 text-white" />
+                </div>
+                <span>QR Code</span>
+              </h2>
+
+              {isGeneratingQR ? (
+                <div className="flex flex-col items-center justify-center py-16">
+                  <div className="w-12 h-12 border-4 border-gray-200 border-t-blue-600 rounded-full animate-spin mb-4"></div>
+                  <p className="text-gray-600">Generating QR Code...</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  {/* Left Column - QR Code Display */}
+                  <div className="flex flex-col items-center justify-center">
+                    <div className="bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
+                      {qrCodeDataUrl && (
+                        <img
+                          src={qrCodeDataUrl}
+                          alt="Wallet QR Code"
+                          className="w-72 h-72"
+                        />
+                      )}
+                    </div>
+                    {/* Hidden canvas for download */}
+                    <canvas ref={canvasRef} className="hidden" />
+                  </div>
+
+                  {/* Right Column - Address and Buttons */}
+                  <div className="space-y-6 flex flex-col justify-center">
+                    {/* Address Display */}
+                    <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-2xl p-6 border border-gray-200">
+                      <p className="text-sm font-semibold text-gray-700 mb-3">
+                        Wallet Address
+                      </p>
+                      <div className="flex items-center justify-between gap-3 bg-white p-4 rounded-xl">
+                        <code className="text-xs font-mono text-gray-900 break-all flex-1">
+                          {address}
+                        </code>
+                        <button
+                          onClick={() =>
+                            address && copyToClipboard(address, "address")
+                          }
+                          className={`p-2 rounded-lg transition-all duration-200 flex-shrink-0 hover:cursor-pointer ${
+                            copiedField === "address"
+                              ? "bg-green-100 text-green-600"
+                              : "bg-gray-100 hover:bg-blue-100 text-gray-600 hover:text-blue-600"
+                          }`}
+                        >
+                          {copiedField === "address" ? (
+                            <CheckCircle className="w-5 h-5" />
+                          ) : (
+                            <Copy className="w-5 h-5" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div className="space-y-3">
+                      <button
+                        onClick={downloadQRCode}
+                        className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 hover:cursor-pointer"
+                      >
+                        <Download className="w-5 h-5" />
+                        <span>Download QR</span>
+                      </button>
+                      <button
+                        onClick={shareAddress}
+                        className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 hover:cursor-pointer"
+                      >
+                        <Share2 className="w-5 h-5" />
+                        <span>Share Address</span>
+                      </button>
+                      <button
+                        onClick={generateQRCode}
+                        className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 hover:cursor-pointer"
+                      >
+                        <RefreshCw className="w-5 h-5" />
+                        <span>Regenerate</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
 
-        {/* QR Code Section */}
-        <div className="card bg-base-100 shadow-xl mb-6">
-          <div className="card-body text-center">
-            <h2 className="card-title text-xl mb-6 justify-center">
-              <QrCode className="w-6 h-6 mr-2" />
-              QR Code
-            </h2>
-
-            {isGeneratingQR ? (
-              <div className="flex flex-col items-center py-8">
-                <span className="loading loading-spinner loading-lg mb-4"></span>
-                <p className="text-base-content/70">Generating QR Code...</p>
+          {/* Right Column - Network, Instructions & Security (1/3 width) */}
+          <div className="space-y-6">
+            {/* Balance Card - Full Width */}
+            <div className="bg-gradient-to-r from-indigo-700 to-purple-500 rounded-3xl shadow-2xl p-4 text-white relative overflow-hidden">
+              <div className="absolute inset-0 bg-grid-white/[0.05] bg-[size:20px_20px]"></div>
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                      <Wallet className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-bold">Current Balance</h3>
+                      <p className="text-sm text-white/80">
+                        {currentNetwork?.label} Network
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={loadBalance}
+                    className="p-3 bg-white/20 backdrop-blur-sm hover:bg-white/30 rounded-xl transition-all duration-200 group hover:cursor-pointer"
+                  >
+                    <RefreshCw className="w-5 h-5 group-hover:rotate-180 transition-transform duration-500" />
+                  </button>
+                </div>
+                <div className="text-3xl font-bold mb-2">
+                  {formatBalance(balance)} {currentNetwork?.symbol}
+                </div>
+                <p className="text-white/80 text-sm">≈ $0.00 USD</p>
               </div>
-            ) : (
-              <div className="space-y-6">
-                {/* QR Code Display */}
-                <div className="flex justify-center">
-                  <div className="bg-white p-4 rounded-lg shadow-lg">
-                    {qrCodeDataUrl && (
-                      <img
-                        src={qrCodeDataUrl}
-                        alt="Wallet QR Code"
-                        className="w-64 h-64"
-                      />
-                    )}
+            </div>
+            {/* How to Receive */}
+            <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/20 p-6">
+              <h3 className="text-lg font-bold text-gray-900 mb-4">
+                How to Receive
+              </h3>
+              <div className="space-y-4">
+                <div className="flex items-start space-x-3">
+                  <div className="w-8 h-8 bg-indigo-600 text-white rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">
+                    1
+                  </div>
+                  <div>
+                    <p className="font-semibold text-sm text-gray-900">
+                      Share Address
+                    </p>
+                    <p className="text-xs text-gray-600 mt-1">
+                      Share your address or QR code with the sender.
+                    </p>
                   </div>
                 </div>
 
-                {/* Hidden canvas for download */}
-                <canvas ref={canvasRef} className="hidden" />
-
-                {/* Address Display */}
-                <div className="bg-base-200 p-4 rounded-lg">
-                  <p className="text-sm text-base-content/70 mb-2">
-                    Your {currentNetwork?.label} Address:
-                  </p>
-                  <div className="flex items-center justify-center space-x-2">
-                    <code className="text-sm font-mono break-all flex-1">
-                      {address}
-                    </code>
-                    <button
-                      onClick={() =>
-                        address && copyToClipboard(address, "Address")
-                      }
-                      className="btn btn-sm btn-outline"
-                    >
-                      <Copy className="w-4 h-4" />
-                    </button>
+                <div className="flex items-start space-x-3">
+                  <div className="w-8 h-8 bg-indigo-600 text-white rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">
+                    2
+                  </div>
+                  <div>
+                    <p className="font-semibold text-sm text-gray-900">
+                      Correct Network
+                    </p>
+                    <p className="text-xs text-gray-600 mt-1">
+                      Ensure sender uses {currentNetwork?.label} network.
+                    </p>
                   </div>
                 </div>
 
-                {/* Action Buttons */}
-                <div className="flex flex-wrap gap-3 justify-center">
-                  <button
-                    onClick={downloadQRCode}
-                    className="btn btn-outline btn-primary"
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    Download QR
-                  </button>
-                  <button
-                    onClick={shareAddress}
-                    className="btn btn-outline btn-secondary"
-                  >
-                    <Share2 className="w-4 h-4 mr-2" />
-                    Share Address
-                  </button>
-                  <button onClick={generateQRCode} className="btn btn-outline">
-                    <QrCode className="w-4 h-4 mr-2" />
-                    Regenerate
-                  </button>
+                <div className="flex items-start space-x-3">
+                  <div className="w-8 h-8 bg-indigo-600 text-white rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">
+                    3
+                  </div>
+                  <div>
+                    <p className="font-semibold text-sm text-gray-900">
+                      Wait for Confirmation
+                    </p>
+                    <p className="text-xs text-gray-600 mt-1">
+                      Balance updates automatically after confirmation.
+                    </p>
+                  </div>
                 </div>
               </div>
-            )}
-          </div>
-        </div>
+            </div>
 
-        {/* Instructions */}
-        <div className="card bg-base-100 shadow-xl">
-          <div className="card-body">
-            <h2 className="card-title text-lg mb-4">How to Receive</h2>
-            <div className="space-y-4">
+            {/* Security Warning */}
+            <div className="bg-gradient-to-r from-yellow-50 to-orange-50 border-2 border-yellow-200 rounded-2xl p-6">
               <div className="flex items-start space-x-3">
-                <div className="bg-primary text-primary-content rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold flex-shrink-0 mt-0.5">
-                  1
+                <div className="w-8 h-8 bg-yellow-500 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <AlertCircle className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h3 className="font-semibold">Share Your Address</h3>
-                  <p className="text-sm text-base-content/70">
-                    Share your wallet address or QR code with the sender. They
-                    can scan the QR code or copy the address.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start space-x-3">
-                <div className="bg-primary text-primary-content rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold flex-shrink-0 mt-0.5">
-                  2
-                </div>
-                <div>
-                  <h3 className="font-semibold">Select Correct Network</h3>
-                  <p className="text-sm text-base-content/70">
-                    Make sure the sender is using the same network (
-                    {currentNetwork?.label}) to avoid loss of funds.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start space-x-3">
-                <div className="bg-primary text-primary-content rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold flex-shrink-0 mt-0.5">
-                  3
-                </div>
-                <div>
-                  <h3 className="font-semibold">Wait for Confirmation</h3>
-                  <p className="text-sm text-base-content/70">
-                    Once the transaction is confirmed on the blockchain, your
-                    balance will be updated automatically.
+                  <h4 className="font-bold text-gray-900 text-sm mb-1">
+                    Security Notice
+                  </h4>
+                  <p className="text-xs text-gray-700 leading-relaxed">
+                    Share this address only with trusted parties. Anyone can
+                    send you crypto with this address, but they cannot access
+                    your funds without your private key.
                   </p>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* Security Warning */}
-        <div className="alert alert-warning mt-6">
-          <AlertCircle className="w-6 h-6" />
-          <div>
-            <h3 className="font-bold">Security Notice</h3>
-            <p className="text-sm">
-              Only share this address with trusted parties. Anyone with this
-              address can send you cryptocurrency, but they cannot access your
-              funds without your private key.
-            </p>
           </div>
         </div>
       </div>
